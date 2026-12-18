@@ -74,7 +74,7 @@ async scheduled(event, env, ctx) {
 
     return;
   }
-
+}, // fermeture de scheduled()
 
 
   // --------------------------------------------------

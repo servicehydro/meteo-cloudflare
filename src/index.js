@@ -76,72 +76,58 @@ async scheduled(event, env, ctx) {
   }
 
 
+
   // --------------------------------------------------
   // COLLECTE GENERALE : toutes les heures
   // --------------------------------------------------
 
   if (event.cron === "0 * * * *") {
 
-    console.log("CRON COLLECTE");
+    const debut = Date.now();
+    const id = new Date().toISOString();
+
+    console.log("========== CRON COLLECTE DEBUT ==========");
+    console.log("ID :", id);
+    console.log("Cron :", event.cron);
 
     ctx.waitUntil(
-      collecteEtStockage(env).catch(error => {
+      (async () => {
 
-        console.error(
-          "Erreur Cron :",
-          error.message
-        );
+        try {
 
-      })
+          console.log("APPEL collecteEtStockage");
+
+          await collecteEtStockage(env);
+
+          console.log(
+            "COLLECTE GENERALE OK",
+            "Durée :",
+            ((Date.now() - debut) / 1000).toFixed(1),
+            "secondes"
+          );
+
+        } catch (error) {
+
+          console.error("COLLECTE GENERALE ECHEC");
+          console.error("ID :", id);
+          console.error("Erreur :", error.message);
+          console.error("Stack :", error.stack);
+
+        } finally {
+
+          console.log(
+            "========== CRON COLLECTE FIN ==========",
+            "Durée :",
+            ((Date.now() - debut) / 1000).toFixed(1),
+            "secondes"
+          );
+
+        }
+
+      })()
     );
 
   }
-
-},
-
-async fetch(request, env) {
-
-  const url =
-    new URL(request.url);
-
-  const periode =
-    url.searchParams.get(
-      "periode"
-    ) || "tout";
-
-  try {
-
-    return new Response(
-      await afficherPage(
-        env,
-        periode
-      ),
-      {
-        headers: {
-          "content-type":
-            "text/html; charset=UTF-8"
-        }
-      }
-    );
-
-  } catch (error) {
-
-    return new Response(
-      `Erreur Worker : ${error.message}`,
-      {
-        status: 500,
-        headers: {
-          "content-type":
-            "text/plain; charset=UTF-8"
-        }
-      }
-    );
-
-  }
-
-}
-
-};
 
 
 // ==================================================

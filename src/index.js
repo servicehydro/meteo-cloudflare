@@ -1702,27 +1702,51 @@ async function getSGL(idPoint) {
 // ==================================================
 // COLLECTE VIGICRUES + SGL
 // ==================================================
+async function diagEtape(nom, fonction) {
 
-async function collecteEtStockage(env) {
+  const debut = Date.now();
 
-  const montereau =
-    await getDebit(
-      "F400000102"
+  console.log(`[COLLECTE] DEBUT : ${nom}`);
+
+  try {
+
+    const resultat = await fonction();
+
+    console.log(
+      `[COLLECTE] OK : ${nom} (${((Date.now() - debut) / 1000).toFixed(2)} s)`
     );
 
-  const episy =
-    await getDebit(
-      "F439000101"
-    );
+    return resultat;
 
-  const total =
-    montereau.debit +
-    episy.debit;
- 
-  const saintFargeau =
-    await getDebit(
-      "F447000302"
-    );
+  } catch (error) {
+
+    console.error(`[COLLECTE] ECHEC : ${nom}`);
+    console.error("Erreur :", error.message);
+    console.error("Stack :", error.stack);
+
+    throw error;
+
+  }
+}
+
+  async function collecteEtStockage(env) {
+
+const montereau = await diagEtape(
+  "Débit Montereau",
+  () => getDebit("F400000102")
+);
+
+const episy = await diagEtape(
+  "Débit Episy",
+  () => getDebit("F439000101")
+);
+
+const total = montereau.debit + episy.debit;
+
+const saintFargeau = await diagEtape(
+  "Débit Saint-Fargeau",
+  () => getDebit("F447000302")
+);
   console.log(
     "SAINT-FARGEAU :",
     saintFargeau

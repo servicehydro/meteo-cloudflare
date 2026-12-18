@@ -46,90 +46,123 @@ const FORECAST_POINTS =
   );
 
 
-// ==================================================
-// WORKER
-// ==================================================
+
 export default {
 
-async scheduled(event, env, ctx) {
+  async scheduled(event, env, ctx) {
 
-  // --------------------------------------------------
-  // RADAR : toutes les 10 minutes
-  // --------------------------------------------------
+    // --------------------------------------------------
+    // RADAR : toutes les 10 minutes
+    // --------------------------------------------------
 
-  if (event.cron === "*/10 * * * *") {
+    if (event.cron === "*/10 * * * *") {
 
-    console.log("CRON RADAR");
+      console.log("CRON RADAR");
 
-    ctx.waitUntil(
-      collecteRadar(env).catch(error => {
+      ctx.waitUntil(
+        collecteRadar(env).catch(error => {
 
-        console.error(
-          "Erreur Cron Radar :",
-          error.message
-        );
-
-      })
-    );
-
-    return;
-  }
-
-
-
-  // --------------------------------------------------
-  // COLLECTE GENERALE : toutes les heures
-  // --------------------------------------------------
-
-  if (event.cron === "0 * * * *") {
-
-    const debut = Date.now();
-    const id = new Date().toISOString();
-
-    console.log("========== CRON COLLECTE DEBUT ==========");
-    console.log("ID :", id);
-    console.log("Cron :", event.cron);
-
-    ctx.waitUntil(
-      (async () => {
-
-        try {
-
-          console.log("APPEL collecteEtStockage");
-
-          await collecteEtStockage(env);
-
-          console.log(
-            "COLLECTE GENERALE OK",
-            "Durée :",
-            ((Date.now() - debut) / 1000).toFixed(1),
-            "secondes"
+          console.error(
+            "Erreur Cron Radar :",
+            error.message
           );
 
-        } catch (error) {
+        })
+      );
 
-          console.error("COLLECTE GENERALE ECHEC");
-          console.error("ID :", id);
-          console.error("Erreur :", error.message);
-          console.error("Stack :", error.stack);
+      return;
+    }
 
-        } finally {
+    // --------------------------------------------------
+    // COLLECTE GENERALE : toutes les heures
+    // --------------------------------------------------
 
-          console.log(
-            "========== CRON COLLECTE FIN ==========",
-            "Durée :",
-            ((Date.now() - debut) / 1000).toFixed(1),
-            "secondes"
-          );
+    if (event.cron === "0 * * * *") {
 
+      const debut = Date.now();
+      const id = new Date().toISOString();
+
+      console.log("========== CRON COLLECTE DEBUT ==========");
+      console.log("ID :", id);
+      console.log("Cron :", event.cron);
+
+      ctx.waitUntil(
+        (async () => {
+
+          try {
+
+            console.log("APPEL collecteEtStockage");
+
+            await collecteEtStockage(env);
+
+            console.log(
+              "COLLECTE GENERALE OK",
+              "Durée :",
+              ((Date.now() - debut) / 1000).toFixed(1),
+              "secondes"
+            );
+
+          } catch (error) {
+
+            console.error("COLLECTE GENERALE ECHEC");
+            console.error("ID :", id);
+            console.error("Erreur :", error.message);
+            console.error("Stack :", error.stack);
+
+          } finally {
+
+            console.log(
+              "========== CRON COLLECTE FIN ==========",
+              "Durée :",
+              ((Date.now() - debut) / 1000).toFixed(1),
+              "secondes"
+            );
+
+          }
+
+        })()
+      );
+
+    }
+
+  },
+
+  async fetch(request, env) {
+
+    const url = new URL(request.url);
+
+    const periode =
+      url.searchParams.get("periode") || "tout";
+
+    try {
+
+      return new Response(
+        await afficherPage(env, periode),
+        {
+          headers: {
+            "content-type": "text/html; charset=UTF-8"
+          }
         }
+      );
 
-      })()
-    );
+    } catch (error) {
+
+      return new Response(
+        `Erreur Worker : ${error.message}`,
+        {
+          status: 500,
+          headers: {
+            "content-type": "text/plain; charset=UTF-8"
+          }
+        }
+      );
+
+    }
 
   }
 
-}, // fermeture de scheduled()
+};
+
 // ==================================================
 // RADAR METEO-FRANCE
 // ==================================================

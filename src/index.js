@@ -74,7 +74,7 @@ async scheduled(event, env, ctx) {
 
     return;
   }
-}, // fermeture de scheduled()
+
 
 
   // --------------------------------------------------
@@ -129,7 +129,7 @@ async scheduled(event, env, ctx) {
 
   }
 
-
+}, // fermeture de scheduled()
 // ==================================================
 // RADAR METEO-FRANCE
 // ==================================================
